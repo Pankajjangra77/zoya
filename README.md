@@ -6,6 +6,7 @@ Zoya is a personal agent for everyday tasks, by chat and Hinglish voice. Every i
 
 Orders are placed through Swiggy. Prices, availability and ETAs always come from Swiggy's own tools.
 
+- Architecture: [docs/architecture.md](docs/architecture.md) (start here)
 - Plan: [PLAN.md](PLAN.md)
 - Engineering rules: [docs/engineering-guidelines.md](docs/engineering-guidelines.md)
 
@@ -42,4 +43,4 @@ SWIGGY_CONTRACT=1 uv run pytest -m contract   # live, read-only checks against S
 ```
 
 ## Architecture
-Hexagonal layers, enforced by import-linter: `domain` (pure) ← `application` (use cases, ports) ← `infrastructure` (adapters) ← `bootstrap` (composition root) ← `interfaces`. See [docs/adr](docs/adr).
+Hexagonal layers, enforced by import-linter: `domain` (pure) ← `application` (use cases, ports) ← `infrastructure` (adapters) ← `bootstrap` (composition root) ← `interfaces`. See [docs/architecture.md](docs/architecture.md) for the system design and [docs/adr](docs/adr) for the decisions.

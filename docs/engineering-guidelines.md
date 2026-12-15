@@ -53,4 +53,5 @@ The code must be high quality, modular, extensible and maintainable. Apply prope
 ## Working conventions
 - Each feature needs its eval or test written before it (PLAN.md §13).
 - Each significant decision gets an ADR in `docs/adr/`.
+- Keep `docs/architecture.md` current: a change that adds, removes or rewires a component updates its diagrams and status in the same commit.
 - Never run anything that can place a real order outside the explicit manual demo script.
