@@ -72,3 +72,12 @@ class ToolCallFailed(UpstreamError):
     def __init__(self, tool: str, message: str) -> None:
         super().__init__(f"{tool}: {message}")
         self.tool = tool
+
+
+class ResponseShapeError(UpstreamError):
+    """A tool answered successfully but not in the shape our contract expects (schema drift)."""
+
+    def __init__(self, tool: str, path: str, problem: str) -> None:
+        super().__init__(f"{tool}: {path}: {problem}")
+        self.tool = tool
+        self.path = path

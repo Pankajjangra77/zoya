@@ -25,11 +25,13 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from swiggy_agent.application.services import tool_contract
+from swiggy_agent.application.services.shape_recorder import Recording, ShapeRecorder
 from swiggy_agent.bootstrap import AppContext, Container
 from swiggy_agent.config import Settings
 from swiggy_agent.domain.errors import SwiggyAgentError
 from swiggy_agent.domain.servers import SwiggyServer
 from swiggy_agent.infrastructure.security.envelope import EnvelopeCipher
+from swiggy_agent.infrastructure.swiggy.food_recording_plan import FOOD_STEPS
 from swiggy_agent.interfaces.cli.callback_server import wait_for_redirect
 
 CONTRACTS_DIR = Path("contracts/swiggy")
@@ -144,6 +146,34 @@ async def _snapshot(app: Container, args: argparse.Namespace) -> int:
     return 2 if (args.check and drifted) else 0
 
 
+def _write_recordings(app: Container, recordings: list[Recording]) -> None:
+    """Shapes (key names and types only) go to contracts/ and may be committed. Raw responses
+    hold personal data (addresses, order history) and stay in .data/ (git-ignored, owner-only)."""
+    shapes_dir = CONTRACTS_DIR / "shapes" / "food"
+    raw_dir = app.settings.data_dir / app.settings.swiggy_env.value / "recordings" / "food"
+    shapes_dir.mkdir(parents=True, exist_ok=True)
+    raw_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for rec in recordings:
+        if rec.shape is None:
+            continue
+        (shapes_dir / f"{rec.tool}.json").write_text(
+            json.dumps(rec.shape, indent=2, sort_keys=True) + "\n", "utf-8"
+        )
+        raw = raw_dir / f"{rec.tool}.json"
+        raw.write_text(json.dumps(rec.raw, indent=2, ensure_ascii=False), "utf-8")
+        raw.chmod(0o600)
+
+
+async def _record_shapes(app: Container, args: argparse.Namespace) -> int:
+    recorder = ShapeRecorder(app.mcp, SwiggyServer.FOOD)
+    recordings = await recorder.record(app.user_for(args.profile), FOOD_STEPS)
+    await asyncio.to_thread(_write_recordings, app, recordings)
+    for rec in recordings:
+        status = "recorded" if rec.shape is not None else f"skipped: {rec.skipped}"
+        print(f"{rec.tool:26} {status}")
+    return 0
+
+
 async def _logout(app: Container, args: argparse.Namespace) -> int:
     await app.login.logout(app.user_for(args.profile))
     print("Local tokens deleted.")
@@ -163,6 +193,7 @@ COMMANDS: dict[str, Handler] = {
     "refresh": _refresh,
     "snapshot-tools": _snapshot,
     "logout": _logout,
+    "record-shapes": _record_shapes,
 }
 
 

@@ -1,0 +1,27 @@
+{
+  "dishes": [],
+  "hasMore": "boolean",
+  "nextOffset": "number",
+  "query": "string",
+  "restaurants": [
+    {
+      "areaName": "string",
+      "availabilityStatus": "string",
+      "avgRating": "number",
+      "costForTwo": "string",
+      "cuisines": [
+        "string"
+      ],
+      "deliveryTimeMinutes": "number",
+      "deliveryTimeRange": "string",
+      "distanceKm": "number",
+      "id": "string",
+      "imageUrl": "string",
+      "name": "string",
+      "totalRatings": "string"
+    }
+  ],
+  "total": "number",
+  "totalDishes": "number",
+  "totalRestaurants": "number"
+}

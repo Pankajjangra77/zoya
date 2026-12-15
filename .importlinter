@@ -1,5 +1,7 @@
 [importlinter]
-root_package = swiggy_agent
+root_packages =
+    swiggy_agent
+    mock_swiggy
 include_external_packages = True
 
 [importlinter:contract:layers]
@@ -43,3 +45,19 @@ forbidden_modules =
     redis
     fastapi
     livekit
+
+[importlinter:contract:mock-independent]
+name = The mock is an independent fake of Swiggy (never imports the agent)
+type = forbidden
+source_modules =
+    mock_swiggy
+forbidden_modules =
+    swiggy_agent
+
+[importlinter:contract:agent-never-imports-mock]
+name = The agent never imports the mock (it only ever talks to it over MCP)
+type = forbidden
+source_modules =
+    swiggy_agent
+forbidden_modules =
+    mock_swiggy

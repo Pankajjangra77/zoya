@@ -1,0 +1,10 @@
+{
+  "coupon_sections": [],
+  "status_message": "string",
+  "summary": {
+    "applicable_coupons": "number",
+    "filter_applied": "string",
+    "sections_count": "number",
+    "total_coupons": "number"
+  }
+}

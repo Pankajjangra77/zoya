@@ -1,0 +1,26 @@
+{
+  "orders": [
+    {
+      "actions": [
+        {
+          "isEnabled": "boolean",
+          "priority": "number",
+          "title": "string",
+          "type": "string"
+        }
+      ],
+      "isActiveOrder": "boolean",
+      "orderDeliveryStatus?": "string",
+      "orderId": "string",
+      "orderStatus": "string",
+      "orderTotal": "string",
+      "orderType": "string",
+      "orderedItems": "string",
+      "orderedTime": "string",
+      "restaurantAreaName": "string",
+      "restaurantId": "string",
+      "restaurantName": "string"
+    }
+  ],
+  "total": "number"
+}

@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import mcp.types as mcp_types
 import pytest
 import uvicorn
 from mcp.server.mcpserver import MCPServer
@@ -23,20 +24,27 @@ from swiggy_agent.infrastructure.swiggy.mcp_pool import McpSessionPool
 from tests.fakes import StaticTokens, user
 
 Scope = dict[str, Any]
+READ_ONLY = mcp_types.ToolAnnotations(read_only_hint=True, idempotent_hint=True)
+WRITE = mcp_types.ToolAnnotations(read_only_hint=False, idempotent_hint=False)
 
 
 def _fake_food_server() -> MCPServer:
     server = MCPServer("fake-food")
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     def get_food_cart(addressId: str) -> dict[str, Any]:  # noqa: N803 (Swiggy's param name)
         """Return the cart."""
         return {"success": True, "data": {"pricing": {"to_pay": 499}, "addressId": addressId}}
 
-    @server.tool()
+    @server.tool(annotations=WRITE)
     def place_food_order(addressId: str) -> dict[str, Any]:  # noqa: N803
         """Place the order."""
         return {"success": True, "data": {"orderId": "o-1"}}
+
+    @server.tool(annotations=WRITE)
+    def create_address(fullAddress: str) -> dict[str, Any]:  # noqa: N803
+        """Create an address (non-idempotent write)."""
+        return {"success": True, "data": {"addressId": "addr-new"}}
 
     return server
 
@@ -136,7 +144,7 @@ async def test_lists_tools_and_reuses_one_session(gate: tuple[Gate, str]) -> Non
         await pool.call_tool(user(), SwiggyServer.FOOD, "get_food_cart", {"addressId": "a1"})
     finally:
         await pool.aclose()
-    assert sorted(t.name for t in first) == ["get_food_cart", "place_food_order"]
+    assert sorted(t.name for t in first) == ["create_address", "get_food_cart", "place_food_order"]
     assert g.count("initialize") == 1
     assert all(auth == "Bearer fresh" for _, auth in g.seen)
 
@@ -219,3 +227,30 @@ async def test_missing_login_fails_before_any_request(gate: tuple[Gate, str]) ->
     finally:
         await pool.aclose()
     assert g.seen == []
+
+
+async def test_non_idempotent_write_is_not_retried(gate: tuple[Gate, str]) -> None:
+    g, base = gate
+    g.inject["tools/call"] = [500]
+    pool = _pool(base, StaticTokens(initial="fresh"))
+    try:
+        with pytest.raises(OutcomeUnknown):
+            await pool.call_tool(user(), SwiggyServer.FOOD, "create_address", {"fullAddress": "x"})
+    finally:
+        await pool.aclose()
+    assert g.count("tools/call") == 1
+
+
+async def test_traits_come_from_live_annotations(gate: tuple[Gate, str]) -> None:
+    _, base = gate
+    pool = _pool(base, StaticTokens(initial="fresh"))
+    try:
+        cart = await pool.tool_traits(user(), SwiggyServer.FOOD, "get_food_cart")
+        place = await pool.tool_traits(user(), SwiggyServer.FOOD, "place_food_order")
+        ghost = await pool.tool_traits(user(), SwiggyServer.FOOD, "not_a_tool")
+    finally:
+        await pool.aclose()
+    assert cart.read_only
+    assert cart.idempotent
+    assert not place.read_only
+    assert ghost == ghost.unknown("not_a_tool")

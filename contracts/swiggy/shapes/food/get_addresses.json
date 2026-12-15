@@ -1,0 +1,28 @@
+{
+  "addresses": [
+    {
+      "addressCategory": "string",
+      "addressLine": "string",
+      "addressTag": "string",
+      "id": "string",
+      "phoneNumber": "string"
+    }
+  ],
+  "pagination": {
+    "hasMore": "boolean",
+    "page": "number",
+    "pageSize": "number",
+    "total": "number",
+    "totalPages": "number"
+  },
+  "resolution": {
+    "candidateAddressIds": [
+      "string"
+    ],
+    "defaultAddressId": "string",
+    "needsUserClarification": "boolean",
+    "resolutionSource": "string",
+    "scoreUsed": "number"
+  },
+  "total": "number"
+}

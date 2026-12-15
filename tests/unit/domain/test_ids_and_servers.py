@@ -3,7 +3,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from swiggy_agent.domain.ids import UserHash
-from swiggy_agent.domain.servers import UNSAFE_TO_RETRY, SwiggyServer, is_retry_safe
+from swiggy_agent.domain.servers import UNSAFE_TO_RETRY, SwiggyServer, ToolTraits, is_retry_safe
 
 PEPPER = b"0123456789abcdef-pepper"
 
@@ -40,11 +40,29 @@ def test_server_paths_match_docs() -> None:
     assert [s.value for s in SwiggyServer] == ["food", "im", "dineout", "scenes"]
 
 
+def _traits(name: str, *, ro: bool = False, idem: bool = False) -> ToolTraits:
+    return ToolTraits(name=name, read_only=ro, idempotent=idem, destructive=not ro)
+
+
 @pytest.mark.parametrize("tool", sorted(UNSAFE_TO_RETRY))
-def test_order_placing_tools_are_never_retry_safe(tool: str) -> None:
-    assert not is_retry_safe(tool)
+def test_order_placing_tools_are_never_retry_safe_even_if_annotated_idempotent(tool: str) -> None:
+    assert not is_retry_safe(_traits(tool, ro=True, idem=True))
 
 
-def test_read_tools_are_retry_safe() -> None:
-    assert is_retry_safe("get_food_cart")
-    assert is_retry_safe("update_food_cart")  # absolute-state write, safe per docs
+@pytest.mark.parametrize(
+    ("traits", "safe"),
+    [
+        (_traits("get_food_cart", ro=True, idem=True), True),
+        (_traits("delete_address", idem=True), True),  # idempotent write: retrying is harmless
+        (_traits("update_food_cart"), False),  # server says non-idempotent, docs disagree
+        (_traits("create_address"), False),  # retry would duplicate addresses
+    ],
+)
+def test_retry_safety_follows_server_annotations(traits: ToolTraits, safe: bool) -> None:
+    assert is_retry_safe(traits) is safe
+
+
+def test_unknown_tool_is_treated_as_destructive_write() -> None:
+    t = ToolTraits.unknown("mystery")
+    assert (t.read_only, t.idempotent, t.destructive) == (False, False, True)
+    assert not is_retry_safe(t)

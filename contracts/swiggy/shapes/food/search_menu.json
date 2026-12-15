@@ -1,0 +1,60 @@
+{
+  "hasMore": "boolean",
+  "items": [
+    {
+      "addons": [
+        {
+          "choices": [
+            {
+              "id": "string",
+              "name": "string",
+              "price": "number"
+            }
+          ],
+          "groupId": "string",
+          "groupName": "string",
+          "maxAddons": "number",
+          "maxFreeAddons": "number"
+        }
+      ],
+      "badgeText?": "string",
+      "deliveryTimeMinutes": "number",
+      "deliveryTimeRange": "string",
+      "distanceKm": "number",
+      "hasAddons": "boolean",
+      "hasVariants": "boolean",
+      "imageUrl": "string",
+      "inStock": "number",
+      "isBestseller?": "boolean",
+      "isVeg": "boolean",
+      "menu_item_id": "string",
+      "name": "string",
+      "price": "number",
+      "priceModel?": "string",
+      "rating": "string",
+      "restaurant_area": "string",
+      "restaurant_id": "string",
+      "restaurant_name": "string",
+      "totalRatings": "string",
+      "variantsV2?": [
+        {
+          "groupId": "string",
+          "name": "string",
+          "variations": [
+            {
+              "default?": "number",
+              "id": "string",
+              "inStock": "number",
+              "name": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nextOffset": "number",
+  "query": "string",
+  "restaurantIdOfAddedItem": "string",
+  "total": "number",
+  "totalItems": "number"
+}

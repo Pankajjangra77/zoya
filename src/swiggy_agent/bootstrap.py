@@ -6,16 +6,19 @@ change here and nowhere else.
 
 from __future__ import annotations
 
+import secrets
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from types import TracebackType
 
 import httpx
+from pydantic import SecretStr
 
 from swiggy_agent.application.ports.mcp import McpToolClient
 from swiggy_agent.application.services.login import LoginService
 from swiggy_agent.application.services.token_manager import TokenManager
-from swiggy_agent.config import Settings
+from swiggy_agent.application.services.write_guard import ReadOnlyGuard
+from swiggy_agent.config import Settings, SwiggyEnvironment
 from swiggy_agent.domain.errors import ConfigurationError
 from swiggy_agent.domain.ids import UserHash
 from swiggy_agent.infrastructure.resilience.retry import Retrier, RetryPolicy
@@ -27,6 +30,7 @@ from swiggy_agent.infrastructure.security.file_stores import (
 )
 from swiggy_agent.infrastructure.swiggy.mcp_pool import McpSessionPool
 from swiggy_agent.infrastructure.swiggy.oauth import SwiggyOAuthClient
+from swiggy_agent.infrastructure.swiggy.static_tokens import StaticAccessTokenProvider
 from swiggy_agent.infrastructure.system import InMemoryKeyedLock, SystemClock
 
 
@@ -49,8 +53,8 @@ class AppContext:
         self._stack = AsyncExitStack()
 
     async def __aenter__(self) -> Container:
-        _validate(self._settings)
-        s = self._settings
+        s = _with_mock_defaults(self._settings)
+        _validate(s)
         clock = SystemClock()
         policy = RetryPolicy()
         http = await self._stack.enter_async_context(httpx.AsyncClient(timeout=s.http_timeout_s))
@@ -76,20 +80,24 @@ class AppContext:
             clock=clock,
             locks=InMemoryKeyedLock(),
         )
+        is_mock = s.swiggy_env is SwiggyEnvironment.MOCK
         pool = McpSessionPool(
             base_url=s.mcp_base_url,
-            tokens=token_manager,
+            tokens=StaticAccessTokenProvider() if is_mock else token_manager,
             retry_policy=policy,
             timeout_s=s.http_timeout_s,
         )
         self._stack.push_async_callback(pool.aclose)
+        mcp: McpToolClient = (
+            ReadOnlyGuard(pool, environment=s.swiggy_env.value) if s.writes_blocked else pool
+        )
         login = LoginService(
             provider=oauth,
             tokens=token_store,
             registrations=registrations,
             redirect_uri=s.redirect_uri,
         )
-        return Container(settings=s, login=login, tokens=token_manager, mcp=pool)
+        return Container(settings=s, login=login, tokens=token_manager, mcp=mcp)
 
     async def __aexit__(
         self,
@@ -98,6 +106,18 @@ class AppContext:
         tb: TracebackType | None,
     ) -> None:
         await self._stack.aclose()
+
+
+def _with_mock_defaults(settings: Settings) -> Settings:
+    """The mock needs no stored secrets: use throwaway ones so evals and CI run with no .env."""
+    if settings.swiggy_env is not SwiggyEnvironment.MOCK:
+        return settings
+    update: dict[str, SecretStr] = {}
+    if not settings.master_keys:
+        update["vault_master_keys"] = SecretStr(EnvelopeCipher.generate_key())
+    if len(settings.pepper) < 16:
+        update["user_hash_pepper"] = SecretStr(secrets.token_urlsafe(32))
+    return settings.model_copy(update=update) if update else settings
 
 
 def _validate(settings: Settings) -> None:

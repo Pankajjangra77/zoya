@@ -1,0 +1,47 @@
+{
+  "categories": [
+    {
+      "categoryId?": "string",
+      "hasMoreItems": "boolean",
+      "items": [
+        {
+          "description": "string",
+          "hasAddons": "boolean",
+          "hasVariants": "boolean",
+          "id": "string",
+          "imageUrl": "string",
+          "inStock": "number",
+          "isBestseller?": "boolean",
+          "isVeg": "boolean",
+          "name": "string",
+          "price": "number",
+          "rating": "string"
+        }
+      ],
+      "title": "string",
+      "totalItems": "number"
+    }
+  ],
+  "hasMore": "boolean",
+  "page": "number",
+  "pageSize": "number",
+  "restaurant": {
+    "address": "string",
+    "areaName": "string",
+    "avgRating": "number",
+    "avgRatingString": "string",
+    "city": "string",
+    "costForTwoMessage": "string",
+    "cuisines": [
+      "string"
+    ],
+    "deliveryTime": "number",
+    "id": "string",
+    "imageUrl": "string",
+    "isOpen": "boolean",
+    "name": "string",
+    "slaString": "string",
+    "totalRatingsString": "string"
+  },
+  "totalCategories": "number"
+}

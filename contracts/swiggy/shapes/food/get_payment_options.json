@@ -1,0 +1,7 @@
+{
+  "addressId": "string",
+  "agenticPaymentEligible": "boolean",
+  "allMethods": [],
+  "paymentAmount": "null",
+  "placeOrderToolName": "string"
+}

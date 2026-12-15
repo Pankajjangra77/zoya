@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from swiggy_agent.domain.ids import UserHash
-from swiggy_agent.domain.servers import SwiggyServer
+from swiggy_agent.domain.servers import SwiggyServer, ToolTraits
 
 JsonObject = Mapping[str, Any]
 
@@ -42,5 +42,9 @@ class McpToolClient(Protocol):
     async def call_tool(
         self, user: UserHash, server: SwiggyServer, name: str, arguments: JsonObject
     ) -> ToolResult: ...
+
+    async def tool_traits(self, user: UserHash, server: SwiggyServer, name: str) -> ToolTraits:
+        """Safety traits from the server's annotations (``ToolTraits.unknown`` if unlisted)."""
+        ...
 
     async def aclose(self) -> None: ...

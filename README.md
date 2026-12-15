@@ -9,9 +9,19 @@ Orders are placed through Swiggy. Prices, availability and ETAs always come from
 - Plan: [PLAN.md](PLAN.md)
 - Engineering rules: [docs/engineering-guidelines.md](docs/engineering-guidelines.md)
 
-> Status: **Day 1 of 10.** Foundations are in place: OAuth, the token vault, the MCP client and CI. The conversational agent is not built yet.
+> Status: **Day 2 of 10.** Foundations (OAuth, token vault, MCP client, CI), a faithful mock Swiggy Food server with fault injection, a prod read-only guard, and the Food domain model with its anti-corruption mappers. The conversational agent is not built yet.
 
-## Quick start
+## Quick start (mock, no Swiggy account needed)
+
+```bash
+uv sync
+uv run python -m mock_swiggy --port 8787             # fake Swiggy Food on localhost, synthetic data
+uv run python -m mock_swiggy --scenario faults.yaml  # optional: scripted faults (see ADR 0005)
+```
+
+The default environment is `mock`, so the agent talks to this server with a throwaway token.
+
+## Against real Swiggy (read-only)
 
 ```bash
 uv sync
@@ -19,9 +29,10 @@ uv run swiggy-agent keygen            # paste both lines into a new .env (see .e
 uv run swiggy-agent login             # browser: enter phone + OTP on Swiggy's page
 uv run swiggy-agent token-info        # token facts (never prints token values)
 uv run swiggy-agent snapshot-tools    # tools/list for all 4 servers -> contracts/swiggy/*.json
+uv run swiggy-agent record-shapes     # value-free response shapes -> contracts/swiggy/shapes/food
 ```
 
-Every command so far is read-only. Nothing here can place an order.
+Set `SWIGGY_AGENT_SWIGGY_ENV=prod` for these. In prod, a guard refuses every tool that is not read-only before any request is sent. Nothing here can place an order.
 
 ## Checks
 

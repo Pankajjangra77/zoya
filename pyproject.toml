@@ -11,6 +11,8 @@ dependencies = [
   "mcp>=1.9",
   "cryptography>=43",
   "langgraph>=0.2",
+  "jsonschema>=4.26.0",
+  "pyyaml>=6.0.4",
 ]
 
 [project.scripts]
@@ -28,6 +30,8 @@ dev = [
   "import-linter>=2.1",
   "bandit>=1.7",
   "pre-commit>=3.8",
+  "types-pyyaml>=6.0.12.20261206",
+  "types-jsonschema>=4.26.0.20261006",
 ]
 
 [build-system]
@@ -35,7 +39,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/swiggy_agent"]
+packages = ["src/swiggy_agent", "src/mock_swiggy"]
 
 [tool.ruff]
 line-length = 100

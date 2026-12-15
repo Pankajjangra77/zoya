@@ -1,0 +1,11 @@
+{
+  "addressId": "string",
+  "ctaAction": "null",
+  "ctaText": "null",
+  "data": "null",
+  "errorCodes": "null",
+  "statusCode": "number",
+  "statusMessage": "string",
+  "statusTitle": "null",
+  "successful": "boolean"
+}

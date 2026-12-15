@@ -26,6 +26,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 from swiggy_agent.application.ports.auth import AccessTokenProvider
 from swiggy_agent.application.ports.mcp import JsonObject, ToolDescriptor, ToolResult
+from swiggy_agent.application.services.tool_traits import traits_from_descriptor
 from swiggy_agent.domain.errors import (
     OutcomeUnknown,
     RateLimited,
@@ -37,7 +38,7 @@ from swiggy_agent.domain.errors import (
     UpstreamError,
 )
 from swiggy_agent.domain.ids import UserHash
-from swiggy_agent.domain.servers import SwiggyServer, is_retry_safe
+from swiggy_agent.domain.servers import SwiggyServer, ToolTraits, is_retry_safe
 from swiggy_agent.infrastructure.resilience.retry import NO_RETRY, Retrier, RetryPolicy
 from swiggy_agent.infrastructure.swiggy.bearer_auth import BearerTokenAuth, ResponseObserver
 
@@ -116,6 +117,8 @@ class McpSessionPool:
         self._retrier_factory = retrier_factory
         self._handles: dict[SessionKey, tuple[_SessionHandle, ClientSession, ResponseObserver]] = {}
         self._init_lock = asyncio.Lock()
+        # Tool annotations are per server, not per user; cached for the pool's lifetime.
+        self._traits: dict[SwiggyServer, dict[str, ToolTraits]] = {}
 
     def server_url(self, server: SwiggyServer) -> str:
         return f"{self._base_url}/{server.value}"
@@ -135,12 +138,19 @@ class McpSessionPool:
                 if not cursor:
                     return tools
 
-        return await self._retrier_factory(self._policy).run(page_all)
+        tools = await self._retrier_factory(self._policy).run(page_all)
+        self._traits[server] = {t.name: traits_from_descriptor(t) for t in tools}
+        return tools
+
+    async def tool_traits(self, user: UserHash, server: SwiggyServer, name: str) -> ToolTraits:
+        if server not in self._traits:
+            await self.list_tools(user, server)
+        return self._traits[server].get(name, ToolTraits.unknown(name))
 
     async def call_tool(
         self, user: UserHash, server: SwiggyServer, name: str, arguments: JsonObject
     ) -> ToolResult:
-        safe = is_retry_safe(name)
+        safe = is_retry_safe(await self.tool_traits(user, server, name))
 
         async def once() -> ToolResult:
             session, observer = await self._session(user, server)
